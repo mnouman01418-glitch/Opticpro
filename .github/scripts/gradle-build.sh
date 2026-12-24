@@ -11,6 +11,31 @@ SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
 GRADLE_CMD="${GRADLE_CMD:-gradle}"
 LABEL="${VERSION_LABEL:-build}"
 mkdir -p "$OUTDIR"
+python3 - "$PROJ" <<'PY'
+import sys, pathlib
+root = pathlib.Path(sys.argv[1])
+for p in root.rglob("build.gradle*"):
+    t = p.read_text(errors="ignore")
+    o = t
+    while "signingConfigs" in t:
+        i = t.find("signingConfigs")
+        j = t.find("{", i)
+        d = 0
+        k = j
+        while k < len(t):
+            if t[k] == "{":
+                d += 1
+            elif t[k] == "}":
+                d -= 1
+                if d == 0:
+                    break
+            k += 1
+        t = t[:i] + t[k+1:]
+    t = "\n".join(l for l in t.splitlines() if "signingConfig" not in l)
+    if t != o:
+        p.write_text(t)
+        print("patched", p)
+PY
 
 # local.properties: point at the runner's Android SDK and pass your Gemini key if you set one.
 LP="$PROJ/local.properties"
