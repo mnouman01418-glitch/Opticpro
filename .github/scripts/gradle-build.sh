@@ -17,6 +17,7 @@ root = pathlib.Path(sys.argv[1])
 for p in root.rglob("build.gradle*"):
     t = p.read_text(errors="ignore")
     o = t
+    t = "\n".join(l for l in t.splitlines() if "signingConfig =" not in l and "signingConfig=" not in l)
     while "signingConfigs" in t:
         i = t.find("signingConfigs")
         j = t.find("{", i)
